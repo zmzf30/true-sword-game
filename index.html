@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>真理之剑：双城战场</title>
+  <style>
+    :root {
+      --ink: #ecf2f1;
+      --muted: #9aada9;
+      --line: rgba(178, 205, 196, .16);
+      --panel: #12201f;
+      --panel-2: #1a2b29;
+      --panel-3: #203532;
+      --copper: #d98b4d;
+      --gold: #f4c76a;
+      --mint: #7ad8b4;
+      --red: #e7786f;
+      --blue: #7fb5ed;
+      --shadow: 0 18px 45px rgba(3, 9, 10, .32);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #0b1414; color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { overflow-x: hidden; }
+    button { font: inherit; }
+
+    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { padding: 18px 24px 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--line); background: #0e1918; }
+    .eyebrow { color: var(--copper); letter-spacing: .14em; text-transform: uppercase; font-size: 10px; font-weight: 800; }
+    h1 { margin: 4px 0 0; font-family: Georgia, serif; font-size: clamp(24px, 3vw, 39px); letter-spacing: .01em; font-weight: 600; }
+    .top-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .stat { min-width: 112px; padding: 9px 12px; border: 1px solid var(--line); background: #12201f; }
+    .stat-label { color: var(--muted); font-size: 11px; }
+    .stat-value { display: flex; align-items: baseline; gap: 7px; margin-top: 3px; font-weight: 800; font-size: 18px; }
+    .stat-value small { color: var(--muted); font-size: 11px; font-weight: 600; }
+
+    .main-grid { width: min(1540px, 100%); margin: 0 auto; padding: 18px 18px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; flex: 1; }
+    .stage { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .canvas-wrap { position: relative; overflow: hidden; border: 1px solid rgba(178, 205, 196, .24); background: #101a1a; box-shadow: var(--shadow); }
+    .canvas-label { position: absolute; top: 12px; left: 14px; z-index: 1; padding: 6px 9px; border: 1px solid rgba(178, 205, 196, .2); background: rgba(10, 19, 18, .74); color: #d7e5df; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; pointer-events: none; }
+    .canvas-status { position: absolute; top: 12px; right: 14px; z-index: 1; padding: 6px 9px; border: 1px solid rgba(244, 199, 106, .32); background: rgba(10, 19, 18, .74); color: var(--gold); font-size: 10px; pointer-events: none; }
+    .canvas-enemy-status { position: absolute; right: 14px; bottom: 13px; z-index: 1; padding: 6px 9px; border: 1px solid rgba(231, 120, 111, .32); background: rgba(10, 19, 18, .74); color: #ffb0a7; font-size: 10px; pointer-events: none; }
+    .canvas-growth { position: absolute; left: 14px; bottom: 13px; z-index: 1; padding: 6px 9px; border: 1px solid rgba(244, 199, 106, .24); background: rgba(10, 19, 18, .74); color: #e8d5a5; font-size: 10px; pointer-events: none; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 2.1 / 1; }
+    .stage-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border: 1px solid var(--line); background: var(--panel); }
+    .battle-note { color: var(--muted); font-size: 12px; }
+    .battle-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+    .summary-chip { padding: 5px 7px; border: 1px solid var(--line); color: var(--muted); background: rgba(32, 53, 50, .45); font-size: 10px; }
+    .summary-chip strong { color: var(--gold); font-weight: 800; }
+    .command-row { display: flex; gap: 7px; }
+    .command-btn, .small-btn, .build-btn, .tech-btn, .unit-btn, .forge-btn { border: 1px solid var(--line); color: var(--ink); background: var(--panel-2); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease, opacity .16s ease; }
+    .command-btn:hover, .small-btn:hover, .build-btn:hover, .tech-btn:hover, .unit-btn:hover, .forge-btn:hover { border-color: var(--copper); background: var(--panel-3); }
+    .command-btn:active, .small-btn:active, .build-btn:active, .tech-btn:active, .unit-btn:active, .forge-btn:active { transform: translateY(1px); }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .command-btn { padding: 8px 13px; font-weight: 800; font-size: 12px; }
+    .command-btn.primary { border-color: rgba(122, 216, 180, .55); color: var(--mint); }
+    .command-btn.neutral { border-color: rgba(178, 205, 196, .3); color: var(--ink); }
+    .command-btn.danger { border-color: rgba(231, 120, 111, .5); color: #ff9c8f; }
+    .command-btn.active { box-shadow: inset 0 -2px 0 currentColor; background: var(--panel-3); }
+
+    .side-panel { position: sticky; top: 12px; align-self: start; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .side-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 5px; border: 1px solid var(--line); background: var(--panel); }
+    .side-tab { min-height: 32px; border: 1px solid transparent; color: var(--muted); background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; }
+    .side-tab:hover { color: var(--ink); background: var(--panel-2); }
+    .side-tab.active { border-color: rgba(122, 216, 180, .42); color: var(--mint); background: var(--panel-2); }
+    .panel-section { display: none; }
+    .panel-section.active { display: block; }
+    .panel { border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); }
+    .panel-head { padding: 12px 14px 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); }
+    .panel-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+    .panel-body { padding: 12px; }
+    .section-label { margin: 12px 0 7px; color: var(--copper); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .section-label:first-child { margin-top: 0; }
+    .grid-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .build-btn, .tech-btn, .unit-btn { min-height: 70px; padding: 9px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .unit-btn { min-height: 82px; }
+    .build-btn:disabled, .tech-btn:disabled, .unit-btn:disabled { cursor: not-allowed; opacity: .38; }
+    .btn-title { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 12px; font-weight: 800; }
+    .btn-meta { color: var(--muted); font-size: 10px; line-height: 1.35; }
+    .btn-cost { color: var(--gold); font-size: 11px; font-weight: 800; }
+    .status-chip { color: var(--mint); font-size: 10px; white-space: nowrap; }
+    .status-chip.pending { color: var(--gold); }
+    .status-chip.locked { color: #738582; }
+    .unit-btn { position: relative; overflow: hidden; border-left: 3px solid var(--unit-color, var(--blue)); }
+    .unit-btn.infantry { --unit-color: #7fb5ed; }
+    .unit-btn.gunner { --unit-color: #e9b475; }
+    .unit-btn.eliteInfantry { --unit-color: #b8c6f0; }
+    .unit-btn.eliteGunner { --unit-color: #d99962; }
+    .unit-btn.healer { --unit-color: #9ce3c4; }
+    .unit-btn.knight { --unit-color: #e5c67d; }
+    .unit-btn.hero { --unit-color: #f4c76a; }
+    .unit-btn.mage { --unit-color: #63d5c2; }
+    .unit-btn.assassin { --unit-color: #ef7d6d; }
+    .unit-btn.ninja { --unit-color: #ad9ee8; }
+    .unit-badge { width: 30px; height: 30px; display: inline-grid; place-items: center; flex: 0 0 auto; border: 1px solid currentColor; color: var(--blue); background: rgba(127, 181, 237, .12); font-size: 12px; font-weight: 900; }
+    .unit-badge.gunner, .unit-badge.eliteGunner { color: #e9b475; background: rgba(233, 180, 117, .12); }
+    .unit-badge.eliteInfantry { color: #b8c6f0; background: rgba(184, 198, 240, .12); }
+    .unit-badge.healer { color: #9ce3c4; background: rgba(156, 227, 196, .12); }
+    .unit-badge.knight { color: #e5c67d; background: rgba(229, 198, 125, .12); }
+    .unit-badge.hero { color: var(--gold); background: rgba(244, 199, 106, .13); }
+    .unit-badge.mage { color: #63d5c2; background: rgba(99, 213, 194, .13); }
+    .unit-badge.assassin { color: #ef7d6d; background: rgba(239, 125, 109, .13); }
+    .unit-badge.ninja { color: #ad9ee8; background: rgba(173, 158, 232, .13); }
+    .unit-role { color: var(--unit-color, var(--muted)); font-size: 10px; font-weight: 800; letter-spacing: .06em; }
+    .unit-stats { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--muted); font-size: 10px; line-height: 1.25; }
+    .unit-stats span { color: #cbd8d3; }
+    .unit-stats b { color: var(--unit-color, var(--gold)); font-weight: 800; }
+
+    .progress-stack { display: flex; flex-direction: column; gap: 7px; }
+    .progress-row { display: grid; grid-template-columns: 76px 1fr 38px; gap: 8px; align-items: center; font-size: 11px; }
+    .progress-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .progress-track { height: 6px; background: #091110; border: 1px solid rgba(255,255,255,.05); }
+    .progress-fill { height: 100%; background: var(--copper); width: 0; transition: width .15s linear; }
+    .progress-time { color: var(--gold); text-align: right; }
+
+    .forge-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 10px; border: 1px solid rgba(244, 199, 106, .22); background: rgba(244, 199, 106, .06); }
+    .forge-title { color: var(--gold); font-size: 12px; font-weight: 800; }
+    .forge-meta { margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .forge-btn { min-width: 105px; padding: 8px 9px; color: var(--gold); font-size: 11px; font-weight: 800; }
+    .forge-btn:disabled { cursor: not-allowed; opacity: .38; }
+
+    .event-log { max-height: 156px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+    .log-line { color: var(--muted); font-size: 11px; line-height: 1.35; border-left: 2px solid rgba(217, 139, 77, .5); padding-left: 8px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px 14px; color: var(--muted); font-size: 11px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; display: inline-block; border-radius: 50%; }
+    .dot.blue { background: var(--blue); }
+    .dot.red { background: var(--red); }
+    .dot.gold { background: var(--gold); }
+    .empty { color: #60716e; font-size: 11px; padding: 4px 0; }
+    .footer-note { padding: 0 24px 18px; text-align: center; color: #637572; font-size: 11px; }
+
+    .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7, 13, 13, .76); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+    .overlay-card { width: min(360px, calc(100% - 32px)); padding: 24px; text-align: center; border: 1px solid rgba(217, 139, 77, .5); background: #13211f; }
+    .overlay-card h2 { margin: 0 0 8px; font: 600 28px Georgia, serif; }
+    .overlay-card p { margin: 0 0 17px; color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 980px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .top-stats { justify-content: flex-start; }
+      .main-grid { grid-template-columns: 1fr; }
+      .side-panel { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      .side-tabs { grid-column: 1 / -1; }
+    }
+    @media (max-width: 620px) {
+      .topbar { padding: 14px; }
+      .main-grid { padding: 12px; }
+      .top-stats { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
+      .stat { min-width: 0; }
+      .side-panel { display: flex; }
+      .forge-card { grid-template-columns: 1fr; }
+      .forge-btn { width: 100%; }
+      .footer-note { padding: 0 12px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">True Sword / Two-Castle Battle</div>
+        <h1>真理之剑：双城战场</h1>
+      </div>
+      <div class="top-stats">
+        <div class="stat"><div class="stat-label">金币</div><div class="stat-value"><span id="goldValue">300</span><small id="incomeValue">+7 / 秒</small></div></div>
+        <div class="stat"><div class="stat-label">人口</div><div class="stat-value"><span id="popValue">0 / 10</span><small>无维护费</small></div></div>
+        <div class="stat"><div class="stat-label">城堡</div><div class="stat-value"><span id="castleValue">T1</span><small id="castleHpValue">5000 HP</small></div></div>
+        <div class="stat"><div class="stat-label">战局</div><div class="stat-value"><span id="timeValue">00:00</span><small id="battleState">待命</small></div></div>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="stage">
+        <div class="canvas-wrap">
+          <div class="canvas-label">Battlefield / Single Lane</div>
+          <div class="canvas-status" id="canvasStatus">守门待命</div>
+          <div class="canvas-growth" id="canvasGrowth">敌方锻体 +0 攻 / +0 血 · 科技 0/5</div>
+          <div class="canvas-enemy-status" id="enemyStatus">敌方第 1 波 · 集结</div>
+          <canvas id="battlefield" width="1600" height="760"></canvas>
+          <div id="resultOverlay" class="overlay">
+            <div class="overlay-card">
+              <h2 id="resultTitle">战局结束</h2>
+              <p id="resultCopy"></p>
+              <button class="command-btn primary" id="restartBtn">重新开始</button>
+            </div>
+          </div>
+        </div>
+        <div class="stage-toolbar">
+          <div class="battle-note" id="selectionNote">未选择单位。点击战场中的己方单位可以下达命令。</div>
+          <div class="battle-summary" aria-live="polite">
+            <span class="summary-chip" id="waveSummary">波次 <strong>1</strong></span>
+            <span class="summary-chip" id="pauseSummary">节奏 <strong>集结</strong></span>
+            <span class="summary-chip" id="enemyGrowthSummary">敌方成长 <strong>+0 / +0</strong></span>
+            <span class="summary-chip" id="enemyTechSummary">敌方科技 <strong>0/5</strong></span>
+          </div>
+          <div class="command-row">
+            <button class="command-btn primary" id="attackBtn">进攻 <span class="kbd">A</span></button>
+            <button class="command-btn neutral" id="stopBtn">停止 <span class="kbd">S</span></button>
+            <button class="command-btn danger" id="retreatBtn">撤退 <span class="kbd">R</span></button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <nav class="side-tabs" aria-label="战场控制面板">
+          <button class="side-tab active" data-panel-tab="base">基地</button>
+          <button class="side-tab" data-panel-tab="army">军队</button>
+          <button class="side-tab" data-panel-tab="tech">科技</button>
+        </nav>
+
+        <section class="panel panel-section active" data-panel-section="base">
+          <div class="panel-head"><div class="panel-title">建造与时代</div><div class="status-chip" id="tierChip">T1 村落</div></div>
+          <div class="panel-body">
+            <button class="build-btn" id="tierBtn" data-tier-upgrade>
+              <div class="btn-title"><span>升级 T2 城堡</span><span class="status-chip pending">450 金</span></div>
+              <div class="btn-meta">完成后解锁军械营、马厩、银行、道场、训练营和高级铁匠铺。</div>
+            </button>
+            <div class="section-label">T1 建筑</div>
+            <div class="grid-list" id="t1Buildings"></div>
+            <div class="section-label">T2 建筑</div>
+            <div class="grid-list" id="t2Buildings"></div>
+            <div class="section-label">T3 建筑</div>
+            <div class="grid-list" id="t3Buildings"></div>
+            <div class="section-label">建造进度</div>
+            <div class="progress-stack" id="buildProgress"><div class="empty">暂无建造任务</div></div>
+          </div>
+        </section>
+
+        <section class="panel panel-section" data-panel-section="army">
+          <div class="panel-head"><div class="panel-title">部队生产</div><div class="status-chip" id="queueHint">点击后从城门出生</div></div>
+          <div class="panel-body">
+            <div class="grid-list" id="unitList"></div>
+            <div class="section-label">生产进度</div>
+            <div class="progress-stack" id="unitProgress"><div class="empty">暂无生产任务</div></div>
+            <div class="section-label">锻体</div>
+            <div class="forge-card">
+              <div>
+                <div class="forge-title">己方锻体</div>
+                <div class="forge-meta" id="forgeHint">完成全部 T1/T2 建筑后解锁。每次 500 金，未来单位攻击固定 +1。</div>
+              </div>
+              <button class="forge-btn" id="forgeBtn" disabled>锻体 · 500 金</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel panel-section" data-panel-section="tech">
+          <div class="panel-head"><div class="panel-title">科技</div><div class="status-chip">一次性研究</div></div>
+          <div class="panel-body">
+            <div class="grid-list" id="techList"></div>
+            <div class="section-label">战况</div>
+            <div class="legend"><span><i class="dot blue"></i>己方</span><span><i class="dot red"></i>敌方</span><span><i class="dot gold"></i>英雄光环</span></div>
+            <div class="event-log" id="eventLog"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+    <div class="footer-note">单线战场 · 建筑不占地图位置 · 金币自动增长 · 全军支持进攻、停止和撤退</div>
+  </div>
+
+  <script>
+    const BUILDINGS = {
+      barracks: { name: '兵营', tier: 1, cost: 250, time: 18, desc: '解锁枪兵', icon: '兵', req: [] },
+      blacksmith: { name: '铁匠铺', tier: 1, cost: 220, time: 20, desc: '步兵科技', icon: '铁', req: [] },
+      windmill: { name: '风车', tier: 1, cost: 360, time: 16, desc: '收入 +1/秒', icon: '经', req: [] },
+      turret: { name: '炮塔', tier: 1, cost: 300, time: 24, desc: '城堡远程防御', icon: '防', req: [] },
+      armory: { name: '军械营', tier: 2, cost: 450, time: 30, desc: '解锁高级枪兵', icon: '械', req: [] },
+      stable: { name: '马厩', tier: 2, cost: 400, time: 32, desc: '解锁骑士', icon: '骑', req: [] },
+      bank: { name: '银行', tier: 2, cost: 380, time: 28, desc: '收入再 +1/秒', icon: '银', req: [] },
+      dojo: { name: '道场', tier: 2, cost: 300, time: 26, desc: '牧师 · 人口 +10', icon: '道', req: [] },
+      training: { name: '训练营', tier: 2, cost: 400, time: 40, desc: '唯一英雄', icon: '英', req: [] },
+      advancedBlacksmith: { name: '高级铁匠铺', tier: 2, cost: 500, time: 34, desc: '高级战斗科技', icon: '精', req: ['blacksmith'] },
+      warFactory: { name: '军工厂', tier: 3, cost: 800, time: 50, desc: '解锁 T3 全军科技', icon: '军', req: ['advancedBlacksmith'] },
+      megaBank: { name: '超级金融中心', tier: 3, cost: 1100, time: 55, desc: '收入 +2/秒', icon: '财', req: ['bank'] },
+      grandTurret: { name: '大炮台', tier: 3, cost: 900, time: 52, desc: '高伤害远程城防', icon: '炮', req: ['turret'] },
+      shadowForge: { name: '尖峰工坊', tier: 3, cost: 760, time: 46, desc: '解锁刺客与忍者', icon: '刃', req: ['training'] }
+    };
+
+    const TECHS = {
+      infantryAttack: { name: '步兵攻击强化', cost: 160, time: 18, building: 'blacksmith', desc: '步兵攻击 +1' },
+      infantryBlock: { name: '步兵格挡强化', cost: 180, time: 18, building: 'blacksmith', desc: '步兵格挡 +1' },
+      fineWeapon: { name: '精锻武器', cost: 300, time: 30, building: 'advancedBlacksmith', desc: '近战单位攻击 +2' },
+      heavyArmor: { name: '重型护甲', cost: 300, time: 30, building: 'advancedBlacksmith', desc: '近战单位护甲 +2' },
+      armorPiercing: { name: '穿甲枪械', cost: 280, time: 28, building: 'advancedBlacksmith', desc: '枪兵攻击 +3，忽略 2 护甲' },
+      compositeArmor: { name: '复合装甲', cost: 460, time: 36, building: 'warFactory', desc: '所有单位护甲 +3' },
+      vitalityEngineering: { name: '生命工程', cost: 500, time: 38, building: 'warFactory', desc: '未来单位最大生命 +35' },
+      precisionArms: { name: '精密军械', cost: 480, time: 36, building: 'warFactory', desc: '所有单位攻击 +3' }
+    };
+    const ENEMY_TECH_ORDER = ['infantryAttack', 'infantryBlock', 'fineWeapon', 'heavyArmor', 'armorPiercing'];
+
+    const UNITS = {
+      infantry: { name: '基础步兵', cost: 60, time: 6, pop: 1, hp: 120, attack: 12, armor: 2, block: 2, range: 42, speed: 54, interval: 1.35, source: 'castle', desc: '便宜的正面单位' },
+      gunner: { name: '枪兵', cost: 90, time: 8, pop: 1, hp: 70, attack: 24, armor: 0, block: 0, range: 220, speed: 38, interval: 1.9, source: 'barracks', desc: '远程高伤害，生命较低' },
+      eliteInfantry: { name: '高级步兵', cost: 150, time: 10, pop: 1, hp: 220, attack: 22, armor: 7, block: 3, range: 45, speed: 50, interval: 1.45, source: 'tier2', desc: '重装正面单位' },
+      eliteGunner: { name: '高级枪兵', cost: 180, time: 12, pop: 1, hp: 100, attack: 34, armor: 1, block: 0, range: 250, speed: 36, interval: 2.0, source: 'armory', desc: '高伤害远程单位' },
+      healer: { name: '牧师', cost: 120, time: 10, pop: 1, hp: 85, attack: 8, armor: 1, block: 0, range: 560, speed: 36, interval: 2.2, source: 'dojo', desc: '远程低伤害，射程略高于炮塔' },
+      knight: { name: '骑士', cost: 220, time: 14, pop: 1, hp: 320, attack: 34, armor: 10, block: 2, range: 46, speed: 64, interval: 1.55, source: 'stable', desc: '高速重装单位' },
+      hero: { name: '英雄', cost: 300, time: 30, pop: 1, hp: 350, attack: 50, armor: 12, block: 4, range: 50, speed: 58, interval: 1.35, source: 'training', desc: '唯一单位，提供团队光环' },
+      mage: { name: '魔术师', cost: 240, time: 18, pop: 1, hp: 125, attack: 0, armor: 3, block: 0, range: 280, speed: 34, interval: 1.7, heal: 30, tier: 3, source: 'dojo', desc: 'T3 纯治疗单位' },
+      assassin: { name: '刺客', cost: 260, time: 16, pop: 1, hp: 115, attack: 46, armor: 2, block: 1, range: 44, speed: 76, interval: 1.05, pierce: 5, tier: 3, source: 'shadowForge', desc: '高速破甲，首次攻击强化' },
+      ninja: { name: '忍者', cost: 300, time: 18, pop: 1, hp: 155, attack: 36, armor: 4, block: 1, range: 185, speed: 62, interval: 1.3, evade: .2, tier: 3, source: 'shadowForge', desc: '高速远程，20% 概率闪避' }
+    };
+
+    const UNIT_UI = {
+      infantry: { role: '近战 · 守门', mark: 'I', detail: '近战移速高，便宜稳定，适合填线' },
+      gunner: { role: '远程 · 脆皮', mark: 'G', detail: '射程远，但生命值较低' },
+      eliteInfantry: { role: '重装 · 破阵', mark: 'E', detail: '高护甲、较高移速，适合正面承伤' },
+      eliteGunner: { role: '精锐远程 · 穿透', mark: 'X', detail: '远程高伤害，压制重甲' },
+      healer: { role: '远程 · 低伤害', mark: 'P', detail: '射程略高于炮塔，不再治疗' },
+      knight: { role: '骑兵 · 冲锋', mark: 'K', detail: '全场最快的近战单位，首次攻击强化' },
+      hero: { role: '英雄 · 光环', mark: '★', detail: '唯一单位，提升附近友军' },
+      mage: { role: '奥术 · 治疗', mark: 'M', detail: '每次治疗 30 点生命，不进行攻击' },
+      assassin: { role: '近战 · 爆发', mark: 'A', detail: '忽略 5 护甲，首次攻击额外造成 22 伤害' },
+      ninja: { role: '远程 · 闪避', mark: 'N', detail: '高速投掷，受到攻击时有 20% 概率闪避' }
+    };
+
+    const canvas = document.getElementById('battlefield');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const GROUND_Y = 560;
+    const PLAYER_GATE = 172;
+    const ENEMY_GATE = 1428;
+    const state = {
+      gold: 300,
+      income: 7,
+      tier: 1,
+      cap: 10,
+      usedPop: 0,
+      time: 0,
+      running: true,
+      gameOver: false,
+      castleHp: 5000,
+      enemyCastleHp: 5000,
+      buildings: new Set(),
+      techs: new Set(),
+      buildSlots: [null, null],
+      research: null,
+      production: { castle: null, barracks: null, armory: null, dojo: null, stable: null, training: null, shadowForge: null },
+      units: [],
+      selectedId: null,
+      projectiles: [],
+      logs: [],
+      armyCommand: 'stop',
+      forge: { attack: 0, hp: 0, count: 0, unlocked: false },
+      ai: { gold: 300, income: 7, tier: 1, cap: 100, usedPop: 0, buildings: new Set(), techs: new Set(), production: { castle: null, barracks: null, armory: null, stable: null, dojo: null, training: null, shadowForge: null }, buildSlots: [null, null], lastAction: 0, turretCooldown: 0, grandTurretCooldown: 0, heroBuilt: false, scriptTime: 0, scriptEvents: [], scriptIndex: 0, waveNumber: 1, waveLabel: '准备中', waveStatus: '集结', buildProgress: [], pauseUntil: null, nextWaveAt: null, lastTech: null, forge: { attack: 0, hp: 0, count: 0, unlocked: false, lastGain: null } },
+      turretCooldown: 0,
+      grandTurretCooldown: 0,
+      lastFrame: performance.now(),
+      enemyThink: 0,
+      uiTimer: 0
+    };
+
+    const UNIT_SOURCE_TO_QUEUE = { castle: 'castle', tier2: 'castle', barracks: 'barracks', armory: 'armory', dojo: 'dojo', stable: 'stable', training: 'training', shadowForge: 'shadowForge' };
+    const infantryIds = new Set(['infantry', 'gunner', 'eliteInfantry', 'eliteGunner']);
+
+    function log(message) {
+      state.logs.unshift(message);
+      state.logs = state.logs.slice(0, 12);
+      renderLog();
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function money(value) { return Math.floor(value).toLocaleString('zh-CN'); }
+
+    function hasQueuedBuilding(id, owner = state) {
+      return owner.buildSlots.some(slot => slot && slot.kind === 'building' && slot.id === id);
+    }
+
+    function canBuild(id, owner = state) {
+      const b = BUILDINGS[id];
+      if (!b || owner.buildings.has(id) || hasQueuedBuilding(id, owner)) return false;
+      if (owner.tier < b.tier) return false;
+      return b.req.every(req => owner.buildings.has(req));
+    }
+
+    function startBuild(id, owner = state, isAi = false) {
+      const b = BUILDINGS[id];
+      if (!canBuild(id, owner) || owner.gold < b.cost) return false;
+      const slot = owner.buildSlots.findIndex(item => !item);
+      if (slot < 0) return false;
+      owner.gold -= b.cost;
+      owner.buildSlots[slot] = { kind: 'building', id, remaining: b.time, total: b.time };
+      if (!isAi) log(`${b.name} 开始建造，已扣除 ${b.cost} 金币。`);
+      return true;
+    }
+
+    function startTier2(owner = state, isAi = false) {
+      if (owner.tier >= 2 || owner.tierUpgradeQueued || owner.gold < 450) return false;
+      const slot = owner.buildSlots.findIndex(item => !item);
+      if (slot < 0) return false;
+      owner.gold -= 450;
+      owner.tierUpgradeQueued = true;
+      owner.buildSlots[slot] = { kind: 'tier', id: 'tier2', remaining: 60, total: 60 };
+      if (!isAi) log('T2 城堡升级开始。');
+      return true;
+    }
+
+    function startTier3(owner = state, isAi = false) {
+      if (owner.tier !== 2 || owner.tierUpgradeQueued || owner.gold < 700) return false;
+      const slot = owner.buildSlots.findIndex(item => !item);
+      if (slot < 0) return false;
+      owner.gold -= 700;
+      owner.tierUpgradeQueued = true;
+      owner.buildSlots[slot] = { kind: 'tier3', id: 'tier3', remaining: 60, total: 60 };
+      if (!isAi) log('T3 王城升级开始，完成后人口上限 +5，英雄不再受数量限制。');
+      return true;
+    }
+
+    function completeBuild(owner, item, isAi) {
+      if (item.kind === 'tier' || item.kind === 'tier3') {
+        owner.tier = 2;
+        owner.tierUpgradeQueued = false;
+        if (item.kind === 'tier3') {
+          owner.tier = 3;
+          owner.cap += 5;
+          if (!isAi) log('T3 王城完成，人口上限 +5，英雄数量限制解除。');
+        } else if (!isAi) { state.castleHp = 6500; log('城堡升级完成，T2 建筑和高级部队已解锁。'); }
+        return;
+      }
+      const b = BUILDINGS[item.id];
+      owner.buildings.add(item.id);
+      if (item.id === 'windmill' || item.id === 'bank') owner.income += 1;
+      if (item.id === 'megaBank') owner.income += 2;
+      if (item.id === 'dojo') owner.cap += 10;
+      if (!isAi) log(`${b.name} 建造完成。`);
+    }
+
+    function canResearch(id) {
+      const t = TECHS[id];
+      return t && state.buildings.has(t.building) && !state.techs.has(id) && !state.research && state.gold >= t.cost;
+    }
+
+    function researchTech(id) {
+      const t = TECHS[id];
+      if (!canResearch(id)) return;
+      state.gold -= t.cost;
+      state.research = { id, remaining: t.time, total: t.time };
+      log(`${t.name} 开始研究。`);
+    }
+
+    function applyTech(id, unit) {
+      if (unit.techApplied) return { attack: unit.attack, armor: unit.armor, block: unit.block, pierce: unit.pierce || 0 };
+      let attack = unit.attack;
+      let armor = unit.armor;
+      let block = unit.block;
+      let pierce = unit.pierce || 0;
+      const techs = unit.side === 'enemy' ? state.ai.techs : state.techs;
+      if (infantryIds.has(unit.id)) {
+        if (techs.has('infantryAttack')) attack += 1;
+        if (techs.has('infantryBlock')) block += 1;
+      }
+      if (['infantry', 'eliteInfantry', 'knight', 'hero'].includes(unit.id)) {
+        if (techs.has('fineWeapon')) attack += 2;
+        if (techs.has('heavyArmor')) armor += 2;
+      }
+      if (['gunner', 'eliteGunner'].includes(unit.id) && techs.has('armorPiercing')) {
+        attack += 3;
+        pierce += 2;
+      }
+      if (techs.has('compositeArmor')) armor += 3;
+      if (techs.has('precisionArms') && unit.attack > 0) attack += 3;
+      return { attack, armor, block, pierce };
+    }
+
+    function canQueueUnit(id, owner = state) {
+      const unit = UNITS[id];
+      if (!unit || owner.gold < unit.cost) return false;
+      if (owner.usedPop + unit.pop > owner.cap) return false;
+      if (id === 'hero' && owner.tier < 3 && owner.heroBuilt) return false;
+      if (unit.source === 'barracks' && !owner.buildings.has('barracks')) return false;
+      if (unit.source === 'armory' && !(owner.tier >= 2 && owner.buildings.has('armory'))) return false;
+      if (unit.source === 'dojo' && !owner.buildings.has('dojo')) return false;
+      if (unit.source === 'stable' && !owner.buildings.has('stable')) return false;
+      if (unit.source === 'training' && !owner.buildings.has('training')) return false;
+      if (unit.source === 'shadowForge' && !owner.buildings.has('shadowForge')) return false;
+      if (unit.source === 'tier2' && owner.tier < 2) return false;
+      if (unit.tier && owner.tier < unit.tier) return false;
+      const queueName = UNIT_SOURCE_TO_QUEUE[unit.source];
+      return !!queueName && !owner.production[queueName];
+    }
+
+    function queueUnit(id, owner = state, isAi = false) {
+      const unit = UNITS[id];
+      const queueName = UNIT_SOURCE_TO_QUEUE[unit.source];
+      if (!canQueueUnit(id, owner)) return false;
+      owner.gold -= unit.cost;
+      owner.usedPop += unit.pop;
+      owner.production[queueName] = { id, remaining: unit.time, total: unit.time };
+      if (id === 'hero') owner.heroBuilt = true;
+      if (!isAi) log(`${unit.name} 已排入生产队列，完成后从城门出生。`);
+      return true;
+    }
+
+    function effectiveUnit(id, side) {
+      const base = UNITS[id];
+      const techs = side === 'player' ? state.techs : state.ai.techs;
+      const growth = side === 'player' ? state.forge : state.ai.forge;
+      let attack = base.attack;
+      let armor = base.armor;
+      let block = base.block;
+      let pierce = base.pierce || 0;
+      if (infantryIds.has(id)) {
+        if (techs.has('infantryAttack')) attack += 1;
+        if (techs.has('infantryBlock')) block += 1;
+      }
+      if (['infantry', 'eliteInfantry', 'knight', 'hero'].includes(id)) {
+        if (techs.has('fineWeapon')) attack += 2;
+        if (techs.has('heavyArmor')) armor += 2;
+      }
+      if (['gunner', 'eliteGunner'].includes(id) && techs.has('armorPiercing')) {
+        attack += 3;
+        pierce += 2;
+      }
+      if (techs.has('compositeArmor')) armor += 3;
+      if (techs.has('precisionArms') && base.attack > 0) attack += 3;
+      if (base.attack > 0) attack += growth.attack;
+      const maxHp = base.hp + growth.hp + (techs.has('vitalityEngineering') ? 35 : 0);
+      return { ...base, id, attack, armor, block, pierce, maxHp, side, hp: maxHp, techApplied: true, mode: 'advance', attackCooldown: 0, healCooldown: 0, ambushReady: id === 'assassin', selected: false, alive: true, x: side === 'player' ? PLAYER_GATE : ENEMY_GATE, y: GROUND_Y - 8 - Math.random() * 9 };
+    }
+
+    function spawnUnit(id, side, modeOverride = null) {
+      const unit = effectiveUnit(id, side);
+      unit.x += side === 'player' ? 28 : -28;
+      unit.mode = modeOverride || (side === 'player' ? state.armyCommand : 'advance');
+      unit.spawnKey = `${side}-${Math.random().toString(36).slice(2, 8)}`;
+      state.units.push(unit);
+      if (side === 'enemy') state.ai.usedPop = Math.max(0, state.ai.usedPop);
+      return unit;
+    }
+
+    function enemyCanQueue(id) {
+      const ai = state.ai;
+      const u = UNITS[id];
+      const queueName = UNIT_SOURCE_TO_QUEUE[u.source];
+      return ai.gold >= u.cost && ai.usedPop + u.pop <= ai.cap && !ai.production[queueName] && (!u.tier || ai.tier >= u.tier) && ((u.source === 'tier2' && ai.tier >= 2) || u.source === 'castle' || (u.source === 'barracks' && ai.buildings.has('barracks')) || (u.source === 'armory' && ai.buildings.has('armory')) || (u.source === 'dojo' && ai.buildings.has('dojo')) || (u.source === 'stable' && ai.buildings.has('stable')) || (u.source === 'training' && ai.buildings.has('training')) || (u.source === 'shadowForge' && ai.buildings.has('shadowForge')));
+    }
+
+    function aiQueueUnit(id) {
+      const ai = state.ai;
+      const u = UNITS[id];
+      const queueName = UNIT_SOURCE_TO_QUEUE[u.source];
+      if (!enemyCanQueue(id)) return false;
+      ai.gold -= u.cost;
+      ai.usedPop += u.pop;
+      ai.production[queueName] = { id, remaining: u.time, total: u.time };
+      if (id === 'hero') ai.heroBuilt = true;
+      return true;
+    }
+
+    function allPlayerBuildingsComplete() {
+      return state.tier >= 2 && Object.entries(BUILDINGS).filter(([, building]) => building.tier <= 2).every(([id]) => state.buildings.has(id));
+    }
+
+    function canForgePlayer() {
+      return allPlayerBuildingsComplete() && state.gold >= 500;
+    }
+
+    function forgePlayer() {
+      if (!allPlayerBuildingsComplete()) { log('完成全部建筑后才能进行锻体。'); return false; }
+      if (state.gold < 500) { log('金币不足，锻体需要 500 金。'); return false; }
+      state.gold -= 500;
+      state.forge.attack += 1;
+      state.forge.count += 1;
+      log(`己方锻体完成，未来单位攻击 +${state.forge.attack}。`);
+      return true;
+    }
+
+    function progressSide(owner, dt, isAi) {
+      owner.gold += owner.income * dt;
+      owner.buildSlots.forEach((item, index) => {
+        if (!item) return;
+        item.remaining -= dt;
+        if (item.remaining <= 0) { owner.buildSlots[index] = null; completeBuild(owner, item, isAi); }
+      });
+      if (!isAi && state.research) {
+        state.research.remaining -= dt;
+        if (state.research.remaining <= 0) { const id = state.research.id; state.techs.add(id); state.research = null; log(`${TECHS[id].name} 研究完成。`); }
+      }
+      Object.entries(owner.production).forEach(([queueName, item]) => {
+        if (!item) return;
+        item.remaining -= dt;
+        if (item.remaining <= 0) {
+          owner.production[queueName] = null;
+          spawnUnit(item.id, isAi ? 'enemy' : 'player');
+          if (!isAi) log(`${UNITS[item.id].name} 已从城门出生。`);
+        }
+      });
+    }
+
+    function distance(a, b) { return Math.abs(a.x - b.x); }
+
+    function nearbyEnemy(unit) {
+      const candidates = state.units.filter(other => other.alive && other.side !== unit.side);
+      const inRange = candidates.filter(other => distance(unit, other) <= unit.range + 8);
+      if (!inRange.length) return null;
+      return inRange.sort((a, b) => distance(unit, a) - distance(unit, b))[0];
+    }
+
+    function nearbyWoundedAlly(unit) {
+      return state.units.filter(other => other.alive && other !== unit && other.side === unit.side && other.hp < other.maxHp && distance(unit, other) <= unit.range).sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp))[0] || null;
+    }
+
+    function isHeroAuraActive(unit) {
+      return state.units.some(other => other.alive && other.side === unit.side && other.id === 'hero' && other !== unit && distance(unit, other) <= 180);
+    }
+
+    function hitTarget(attacker, target) {
+      if (!target || !target.alive) return;
+      if (target.id === 'ninja' && Math.random() < (target.evade || 0)) {
+        state.projectiles.push({ x: attacker.x, y: attacker.y - 14, tx: target.x, ty: target.y - 14, ttl: .12, enemy: attacker.side === 'enemy', missed: true });
+        return;
+      }
+      const effective = applyTech(attacker.id, attacker);
+      const armor = Math.max(0, target.armor - effective.pierce);
+      let damage = Math.max(1, effective.attack - armor - (attacker.id === 'gunner' || attacker.id === 'eliteGunner' ? 0 : target.block));
+      if (isHeroAuraActive(attacker)) damage = Math.round(damage * 1.1);
+      if (attacker.id === 'knight' && attacker.chargeReady) { damage += 12; attacker.chargeReady = false; }
+      if (attacker.id === 'assassin' && attacker.ambushReady) { damage += 22; attacker.ambushReady = false; }
+      target.hp -= damage;
+      state.projectiles.push({ x: attacker.x, y: attacker.y - 14, tx: target.x, ty: target.y - 14, ttl: .18, enemy: attacker.side === 'enemy' });
+      if (target.hp <= 0) { target.alive = false; if (attacker.side === 'player') log(`${target.side === 'enemy' ? '敌方' : '己方'}${UNITS[target.id].name} 被击败。`); }
+    }
+
+    function hitCastle(attacker, enemyCastle) {
+      const effective = applyTech(attacker.id, attacker);
+      let damage = Math.max(1, effective.attack - (enemyCastle === 'player' ? 8 : 8));
+      if (attacker.id === 'knight' && attacker.chargeReady) { damage += 12; attacker.chargeReady = false; }
+      if (enemyCastle === 'player') state.castleHp -= damage; else state.enemyCastleHp -= damage;
+      state.projectiles.push({ x: attacker.x, y: attacker.y - 14, tx: enemyCastle === 'player' ? PLAYER_GATE : ENEMY_GATE, ty: GROUND_Y - 30, ttl: .18, enemy: attacker.side === 'enemy' });
+    }
+
+    function updateUnit(unit, dt) {
+      if (!unit.alive) return;
+      unit.attackCooldown = Math.max(0, unit.attackCooldown - dt);
+      unit.healCooldown = Math.max(0, unit.healCooldown - dt);
+      if (unit.id === 'mage') {
+        const ally = nearbyWoundedAlly(unit);
+        if (ally) {
+          if (unit.healCooldown <= 0) {
+            ally.hp = Math.min(ally.maxHp, ally.hp + unit.heal);
+            unit.healCooldown = unit.interval;
+            state.projectiles.push({ x: unit.x, y: unit.y - 22, tx: ally.x, ty: ally.y - 18, ttl: .22, enemy: false, heal: true });
+          }
+          return;
+        }
+      }
+      if (unit.id === 'knight' && unit.mode === 'advance' && Math.abs(unit.x - (unit.side === 'player' ? PLAYER_GATE : ENEMY_GATE)) > 80) unit.chargeReady = true;
+      const enemy = nearbyEnemy(unit);
+      if (enemy) {
+        if (unit.attackCooldown <= 0 && unit.attack > 0) { hitTarget(unit, enemy); unit.attackCooldown = unit.interval; }
+        return;
+      }
+      const ownGate = unit.side === 'player' ? PLAYER_GATE : ENEMY_GATE;
+      const enemyGate = unit.side === 'player' ? ENEMY_GATE : PLAYER_GATE;
+      if (unit.mode === 'retreat') {
+        const dir = unit.side === 'player' ? -1 : 1;
+        if (Math.abs(unit.x - ownGate) > 16) unit.x += dir * unit.speed * dt;
+        else unit.mode = 'stop';
+        return;
+      }
+      if (unit.mode === 'stop') return;
+      if (unit.mode === 'guard') {
+        const dir = unit.side === 'player' ? -1 : 1;
+        if (Math.abs(unit.x - ownGate) > 16) unit.x += dir * unit.speed * dt;
+        return;
+      }
+      if (Math.abs(unit.x - enemyGate) <= 55) {
+        if (unit.attackCooldown <= 0 && unit.attack > 0) { hitCastle(unit, unit.side === 'player' ? 'enemy' : 'player'); unit.attackCooldown = unit.interval; }
+        return;
+      }
+      const dir = unit.side === 'player' ? 1 : -1;
+      const speedBoost = isHeroAuraActive(unit) ? 1.1 : 1;
+      unit.x += dir * unit.speed * speedBoost * dt;
+    }
+
+    function updateTurret(dt) {
+      if (!state.buildings.has('turret')) return;
+      state.turretCooldown = Math.max(0, state.turretCooldown - dt);
+      if (state.turretCooldown > 0) return;
+      const target = state.units.filter(u => u.alive && u.side === 'enemy' && Math.abs(u.x - PLAYER_GATE) <= 520).sort((a, b) => distance({ x: PLAYER_GATE }, a) - distance({ x: PLAYER_GATE }, b))[0];
+      if (target) { target.hp -= 22; state.turretCooldown = 1.4; state.projectiles.push({ x: PLAYER_GATE, y: GROUND_Y - 95, tx: target.x, ty: target.y - 12, ttl: .18, enemy: false }); if (target.hp <= 0) target.alive = false; }
+    }
+
+    function updateEnemyTurret(dt) {
+      const ai = state.ai;
+      if (!ai.buildings.has('turret')) return;
+      ai.turretCooldown = Math.max(0, ai.turretCooldown - dt);
+      if (ai.turretCooldown > 0) return;
+      const target = state.units.filter(u => u.alive && u.side === 'player' && Math.abs(u.x - ENEMY_GATE) <= 520).sort((a, b) => distance({ x: ENEMY_GATE }, a) - distance({ x: ENEMY_GATE }, b))[0];
+      if (target) {
+        target.hp -= 22;
+        ai.turretCooldown = 1.4;
+        state.projectiles.push({ x: ENEMY_GATE, y: GROUND_Y - 95, tx: target.x, ty: target.y - 12, ttl: .18, enemy: true });
+        if (target.hp <= 0) target.alive = false;
+      }
+    }
+
+    function updateGrandTurret(owner, side, dt) {
+      if (!owner.buildings.has('grandTurret')) return;
+      owner.grandTurretCooldown = Math.max(0, owner.grandTurretCooldown - dt);
+      if (owner.grandTurretCooldown > 0) return;
+      const isPlayer = side === 'player';
+      const gate = isPlayer ? PLAYER_GATE : ENEMY_GATE;
+      const targetSide = isPlayer ? 'enemy' : 'player';
+      const target = state.units.filter(unit => unit.alive && unit.side === targetSide && Math.abs(unit.x - gate) <= 720).sort((a, b) => distance({ x: gate }, a) - distance({ x: gate }, b))[0];
+      if (!target) return;
+      target.hp -= 58;
+      owner.grandTurretCooldown = 2.6;
+      state.projectiles.push({ x: gate, y: GROUND_Y - 145, tx: target.x, ty: target.y - 14, ttl: .26, enemy: !isPlayer, heavy: true });
+      if (target.hp <= 0) target.alive = false;
+    }
+
+    function enemyEvent(at, type, payload = {}) {
+      state.ai.scriptEvents.push({ at, type, ...payload });
+    }
+
+    function randomPause() { return 25 + Math.floor(Math.random() * 16); }
+
+    function enemySpawn(at, id, batch, replacementPool = null, replacementState = null) {
+      let actualId = id;
+      let replaced = false;
+      if (replacementPool && replacementState && !replacementState.used && Math.random() < .3) {
+        const candidates = replacementPool.filter(candidate => candidate !== id);
+        if (candidates.length) {
+          actualId = candidates[Math.floor(Math.random() * candidates.length)];
+          replacementState.used = true;
+          replaced = true;
+        }
+      }
+      enemyEvent(at, 'spawn', { id: actualId, plannedId: id, batch, replaced });
+    }
+
+    function enemyBuild(startAt, doneAt, id) {
+      enemyEvent(startAt, 'buildStart', { id, doneAt });
+      enemyEvent(doneAt, 'buildComplete', { id });
+    }
+
+    function scheduleEnemyPause(afterAt, label = '波次间歇') {
+      const duration = randomPause();
+      const startAt = afterAt + 2;
+      const until = startAt + duration;
+      enemyEvent(startAt, 'pauseStart', { until, duration, label });
+      return until;
+    }
+
+    function scheduleCastleArmyWave(startAt, number) {
+      const batch = `wave-${number}`;
+      const replacementState = { used: false };
+      enemyEvent(startAt, 'waveStart', { number, label: number === 20 ? '第20波 · T3升级' : `第${number}波 · 城堡军团` });
+      if (number === 8) {
+        enemyBuild(startAt, startAt + BUILDINGS.bank.time, 'bank');
+        enemyBuild(startAt, startAt + BUILDINGS.dojo.time, 'dojo');
+        enemyBuild(startAt, startAt + BUILDINGS.training.time, 'training');
+      }
+      if (number === 20) enemyBuild(startAt, startAt + 60, 'tier3');
+      if (number === 20) {
+        const t3At = startAt + 60;
+        enemyBuild(t3At, t3At + BUILDINGS.warFactory.time, 'warFactory');
+        enemyBuild(t3At, t3At + BUILDINGS.megaBank.time, 'megaBank');
+        enemyBuild(t3At, t3At + BUILDINGS.grandTurret.time, 'grandTurret');
+        enemyBuild(t3At, t3At + BUILDINGS.shadowForge.time, 'shadowForge');
+      }
+      if (number >= 9 && number <= 13) enemyEvent(startAt, 'tech', { id: ENEMY_TECH_ORDER[number - 9] });
+      if (number >= 14 && !(number >= 20 && number <= 24)) enemyEvent(startAt, 'forge');
+
+      const mixedPool = ['knight', 'eliteGunner'];
+      const firstKnightFinish = [14, 28, 42, 56];
+      const firstEliteFinish = [12, 24, 36, 48];
+      firstKnightFinish.forEach(offset => enemySpawn(startAt + offset, 'knight', batch, mixedPool, replacementState));
+      firstEliteFinish.forEach(offset => enemySpawn(startAt + offset, 'eliteGunner', batch, mixedPool, replacementState));
+
+      const heroCount = number >= 20 && number <= 24 ? 1 + (number - 19) : 1;
+      const heroStart = startAt + Math.max(56, BUILDINGS.training.time, number === 20 ? 60 : 0);
+      let heroFinish = heroStart;
+      for (let index = 0; index < heroCount; index += 1) {
+        heroFinish += UNITS.hero.time;
+        enemySpawn(heroFinish, 'hero', batch);
+      }
+
+      let healerFinish = heroFinish;
+      healerFinish += UNITS.healer.time;
+      enemySpawn(healerFinish, 'healer', batch);
+      healerFinish += UNITS.healer.time;
+      enemySpawn(healerFinish, 'healer', batch);
+
+      const secondKnightStart = healerFinish;
+      const secondKnightOne = secondKnightStart + UNITS.knight.time;
+      const secondKnightTwo = secondKnightOne + UNITS.knight.time;
+      enemySpawn(secondKnightOne, 'knight', batch, mixedPool, replacementState);
+      enemySpawn(secondKnightTwo, 'knight', batch, mixedPool, replacementState);
+      const secondEliteOne = secondKnightStart + UNITS.eliteGunner.time;
+      const secondEliteTwo = secondEliteOne + UNITS.eliteGunner.time;
+      enemySpawn(secondEliteOne, 'eliteGunner', batch, mixedPool, replacementState);
+      enemySpawn(secondEliteTwo, 'eliteGunner', batch, mixedPool, replacementState);
+      let t3Finish = 0;
+      if (number >= 25) {
+        const mageAt = healerFinish + UNITS.mage.time;
+        const assassinAt = healerFinish + UNITS.assassin.time;
+        const ninjaAt = assassinAt + UNITS.ninja.time;
+        enemySpawn(mageAt, 'mage', batch);
+        enemySpawn(assassinAt, 'assassin', batch);
+        enemySpawn(ninjaAt, 'ninja', batch);
+        t3Finish = ninjaAt;
+      }
+      const releaseAt = Math.max(secondKnightTwo, secondEliteTwo, heroFinish, t3Finish);
+      enemyEvent(releaseAt, 'release', { batch, nextWaveNumber: number + 1 });
+      return releaseAt;
+    }
+
+    function createEnemyScript() {
+      const ai = state.ai;
+      ai.scriptEvents = [];
+      ai.scriptIndex = 0;
+      ai.scriptTime = 0;
+      ai.nextWaveAt = null;
+      ai.pauseUntil = null;
+
+      let cursor = 0;
+      enemyEvent(0, 'waveStart', { number: 1, label: '第一波 · 单兵压迫' });
+      enemySpawn(10, 'infantry', 'wave-1');
+      enemyEvent(10, 'release', { batch: 'wave-1' });
+
+      cursor = scheduleEnemyPause(10);
+      enemyEvent(cursor, 'waveStart', { number: 2, label: '第二波 · 单兵跟进' });
+      enemySpawn(cursor + 10, 'infantry', 'wave-2');
+      enemyEvent(cursor + 10, 'release', { batch: 'wave-2' });
+
+      cursor = scheduleEnemyPause(cursor + 10);
+      enemyEvent(cursor, 'waveStart', { number: 3, label: '第三波 · 三人步兵' });
+      enemySpawn(cursor + 6, 'infantry', 'wave-3');
+      enemySpawn(cursor + 12, 'infantry', 'wave-3');
+      enemySpawn(cursor + 18, 'infantry', 'wave-3');
+      enemyEvent(cursor + 18, 'release', { batch: 'wave-3' });
+
+      cursor = scheduleEnemyPause(cursor + 18, '兵营与炮塔准备');
+      enemyBuild(cursor, cursor + BUILDINGS.barracks.time, 'barracks');
+      enemyBuild(cursor, cursor + BUILDINGS.turret.time, 'turret');
+      cursor += Math.max(BUILDINGS.barracks.time, BUILDINGS.turret.time);
+      cursor = scheduleEnemyPause(cursor);
+
+      const wave4Replacement = { used: false };
+      enemyEvent(cursor, 'waveStart', { number: 4, label: '第四波 · 兵营成军' });
+      enemySpawn(cursor + 6, 'infantry', 'wave-4', ['infantry', 'gunner'], wave4Replacement);
+      enemySpawn(cursor + 12, 'infantry', 'wave-4', ['infantry', 'gunner'], wave4Replacement);
+      enemySpawn(cursor + 18, 'infantry', 'wave-4', ['infantry', 'gunner'], wave4Replacement);
+      enemyBuild(cursor, cursor + 18, 'windmill');
+      enemySpawn(cursor + 9, 'gunner', 'wave-4', ['infantry', 'gunner'], wave4Replacement);
+      enemySpawn(cursor + 18, 'gunner', 'wave-4', ['infantry', 'gunner'], wave4Replacement);
+      enemySpawn(cursor + 27, 'gunner', 'wave-4', ['infantry', 'gunner'], wave4Replacement);
+      enemyBuild(cursor, cursor + 27, 'blacksmith');
+      const wave4Release = cursor + 27;
+      enemyEvent(wave4Release, 'release', { batch: 'wave-4' });
+
+      const tierStart = wave4Release + 20;
+      enemyEvent(tierStart, 'waveStart', { number: 5, label: '停火 · T2 准备' });
+      enemyBuild(tierStart, tierStart + 20, 'tier2');
+
+      cursor = scheduleEnemyPause(tierStart + 20, 'T2完成后整备');
+      const wave6Replacement = { used: false };
+      enemyEvent(cursor, 'waveStart', { number: 6, label: '第六波 · T2 精锐' });
+      enemyBuild(cursor, cursor + BUILDINGS.advancedBlacksmith.time, 'advancedBlacksmith');
+      enemyBuild(cursor, cursor + BUILDINGS.armory.time, 'armory');
+      enemyBuild(cursor, cursor + BUILDINGS.stable.time, 'stable');
+      enemySpawn(cursor + 6, 'infantry', 'wave-6', ['infantry', 'gunner'], wave6Replacement);
+      enemySpawn(cursor + 12, 'infantry', 'wave-6', ['infantry', 'gunner'], wave6Replacement);
+      enemySpawn(cursor + 18, 'infantry', 'wave-6', ['infantry', 'gunner'], wave6Replacement);
+      enemySpawn(cursor + 8, 'gunner', 'wave-6', ['infantry', 'gunner'], wave6Replacement);
+      enemySpawn(cursor + BUILDINGS.armory.time + UNITS.eliteGunner.time, 'eliteGunner', 'wave-6');
+      enemySpawn(cursor + BUILDINGS.armory.time + UNITS.eliteGunner.time * 2, 'eliteGunner', 'wave-6');
+      enemySpawn(cursor + BUILDINGS.stable.time + UNITS.knight.time, 'knight', 'wave-6');
+      enemySpawn(cursor + BUILDINGS.stable.time + UNITS.knight.time * 2, 'knight', 'wave-6');
+      const wave6Release = cursor + Math.max(BUILDINGS.armory.time + UNITS.eliteGunner.time * 2, BUILDINGS.stable.time + UNITS.knight.time * 2);
+      enemyEvent(wave6Release, 'release', { batch: 'wave-6' });
+
+      cursor = scheduleEnemyPause(wave6Release, '第七波前集结');
+      scheduleCastleArmyWave(cursor, 8);
+      ai.scriptEvents.sort((a, b) => a.at - b.at);
+    }
+
+    function enemyLiveCount(id) {
+      return state.units.filter(unit => unit.alive && unit.side === 'enemy' && unit.id === id).length;
+    }
+
+    function scheduleNextEnemyWave(number, afterAt) {
+      const ai = state.ai;
+      const duration = randomPause();
+      const pauseStart = afterAt + 2;
+      const nextAt = pauseStart + duration;
+      ai.pauseUntil = nextAt;
+      ai.nextWaveAt = nextAt;
+      enemyEvent(pauseStart, 'pauseStart', { until: nextAt, duration, label: '波次间歇' });
+      scheduleCastleArmyWave(nextAt, number);
+      ai.scriptEvents.sort((a, b) => a.at - b.at);
+    }
+
+    function completeEnemyBuilding(id) {
+      const ai = state.ai;
+      ai.buildings.add(id);
+      if (id === 'tier2') ai.tier = 2;
+      if (id === 'tier3') { ai.tier = 3; ai.cap += 5; }
+      if (id === 'windmill' || id === 'bank') ai.income += 1;
+      if (id === 'megaBank') ai.income += 2;
+      if (id === 'dojo') ai.cap += 10;
+      ai.buildProgress = ai.buildProgress.filter(item => item.id !== id);
+      ai.forge.unlocked = ai.tier >= 2 && Object.entries(BUILDINGS).filter(([, building]) => building.tier <= 2).every(([buildingId]) => ai.buildings.has(buildingId));
+    }
+
+    function enemyForge() {
+      const ai = state.ai;
+      if (!ai.forge.unlocked) return false;
+      if (ai.gold < 500) return false;
+      ai.gold -= 500;
+      const attackGain = Math.floor(Math.random() * 3);
+      const hpGain = Math.floor(Math.random() * 9);
+      ai.forge.attack += attackGain;
+      ai.forge.hp += hpGain;
+      ai.forge.count += 1;
+      ai.forge.lastGain = { attack: attackGain, hp: hpGain };
+      ai.waveStatus = '锻体';
+      return true;
+    }
+
+    function enemyResearch(id) {
+      const ai = state.ai;
+      if (!TECHS[id] || ai.techs.has(id)) return false;
+      ai.techs.add(id);
+      ai.lastTech = id;
+      ai.waveStatus = '科技';
+      return true;
+    }
+
+    function releaseEnemyBatch(batch) {
+      state.units.forEach(unit => {
+        if (unit.alive && unit.side === 'enemy' && unit.waveBatch === batch) {
+          unit.mode = 'advance';
+          unit.waveBatch = null;
+          if (unit.id === 'knight') unit.chargeReady = true;
+        }
+      });
+      state.ai.waveStatus = '进攻';
+    }
+
+    function applyEnemyEvent(event) {
+      const ai = state.ai;
+      if (event.type === 'waveStart') {
+        ai.waveNumber = event.number;
+        ai.waveLabel = event.label;
+        ai.waveStatus = '集结';
+        ai.pauseUntil = null;
+        ai.nextWaveAt = null;
+      } else if (event.type === 'pauseStart') {
+        ai.pauseUntil = event.until;
+        ai.nextWaveAt = event.until;
+        ai.waveStatus = '停滞';
+      } else if (event.type === 'buildStart') {
+        ai.buildProgress.push({ id: event.id, doneAt: event.doneAt, total: Math.max(1, event.doneAt - event.at) });
+        ai.waveStatus = event.id === 'tier2' ? '升级 T2' : '建筑施工';
+      } else if (event.type === 'buildComplete') {
+        completeEnemyBuilding(event.id);
+      } else if (event.type === 'tech') {
+        enemyResearch(event.id);
+      } else if (event.type === 'forge') {
+        enemyForge();
+      } else if (event.type === 'spawn') {
+        const unit = spawnUnit(event.id, 'enemy', 'guard');
+        if (unit) { unit.waveBatch = event.batch; unit.replaced = event.replaced; }
+      } else if (event.type === 'release') {
+        releaseEnemyBatch(event.batch);
+        if (event.nextWaveNumber) scheduleNextEnemyWave(event.nextWaveNumber, event.at);
+      }
+    }
+
+    function updateAI(dt) {
+      const ai = state.ai;
+      ai.gold += ai.income * dt;
+      ai.scriptTime += dt;
+      ai.buildProgress.forEach(item => { item.remaining = Math.max(0, item.doneAt - ai.scriptTime); });
+      while (ai.scriptIndex < ai.scriptEvents.length && ai.scriptEvents[ai.scriptIndex].at <= ai.scriptTime) {
+        applyEnemyEvent(ai.scriptEvents[ai.scriptIndex]);
+        ai.scriptIndex += 1;
+      }
+    }
+
+    function cleanup() {
+      state.units.forEach(u => {
+        if ((!u.alive || u.hp <= 0) && !u.popReleased) {
+          u.popReleased = true;
+          const owner = u.side === 'player' ? state : state.ai;
+          owner.usedPop = Math.max(0, owner.usedPop - UNITS[u.id].pop);
+        }
+      });
+      state.units = state.units.filter(u => u.alive && u.hp > 0 && u.x > -100 && u.x < W + 100);
+      state.projectiles = state.projectiles.filter(p => p.ttl > 0);
+    }
+
+    function checkGameOver() {
+      if (state.enemyCastleHp <= 0) finish('胜利', '敌方城堡已被摧毁。');
+      if (state.castleHp <= 0) finish('失败', '己方城堡被攻破。');
+    }
+
+    function finish(title, copy) {
+      if (state.gameOver) return;
+      state.gameOver = true;
+      state.running = false;
+      document.getElementById('resultTitle').textContent = title;
+      document.getElementById('resultCopy').textContent = `${copy} 本局用时 ${formatTime(state.time)}。`;
+      document.getElementById('resultOverlay').classList.add('show');
+      document.getElementById('battleState').textContent = title;
+    }
+
+    function setSelected(unit) {
+      state.units.forEach(u => u.selected = false);
+      state.selectedId = unit ? unit.id + '-' + unit.spawnKey : null;
+      if (unit) unit.selected = true;
+      renderUI();
+    }
+
+    function command(mode) {
+      state.armyCommand = mode;
+      const units = state.units.filter(unit => unit.alive && unit.side === 'player');
+      units.forEach(unit => {
+        unit.mode = mode;
+        if (mode === 'advance') unit.chargeReady = unit.id === 'knight';
+      });
+      const labels = { advance: '进攻', stop: '停止', retreat: '撤退' };
+      log(`全军已切换为${labels[mode]}。当前生效单位：${units.length}。`);
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = '#0f1b1a'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#152624'; ctx.fillRect(0, 0, W, 410);
+      ctx.fillStyle = '#20312c'; ctx.fillRect(0, 410, W, 150);
+      ctx.fillStyle = '#2b3e34'; ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.strokeStyle = 'rgba(167, 193, 179, .09)'; ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, GROUND_Y); ctx.lineTo(x + 120, H); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(244, 199, 106, .16)'; ctx.fillRect(W / 2 - 1, 414, 2, 146);
+      ctx.fillStyle = '#6f8d79';
+      for (let x = 20; x < W; x += 75) { ctx.fillRect(x, 390 + (x % 3) * 8, 3, 16); ctx.fillRect(x + 10, 401 + (x % 4) * 5, 2, 11); }
+      ctx.fillStyle = 'rgba(127, 181, 237, .08)'; ctx.fillRect(0, 80, 220, 2); ctx.fillRect(W - 220, 80, 220, 2);
+      ctx.fillStyle = 'rgba(231, 120, 111, .07)'; ctx.fillRect(W - 220, 96, 220, 2); ctx.fillRect(0, 96, 220, 2);
+    }
+
+    function drawEnemyModules(x) {
+      const modules = [
+        ['兵', 'barracks'], ['铁', 'blacksmith'], ['经', 'windmill'], ['防', 'turret'], ['械', 'armory'],
+        ['骑', 'stable'], ['银', 'bank'], ['道', 'dojo'], ['英', 'training'], ['精', 'advancedBlacksmith'],
+        ['军', 'warFactory'], ['财', 'megaBank'], ['炮', 'grandTurret'], ['刃', 'shadowForge']
+      ];
+      const startX = x - 102;
+      modules.forEach(([mark, id], index) => {
+        const px = startX + (index % 7) * 30;
+        const py = GROUND_Y - 266 + Math.floor(index / 7) * 28;
+        const done = state.ai.buildings.has(id);
+        const building = state.ai.buildProgress.find(item => item.id === id);
+        ctx.fillStyle = done ? 'rgba(244, 199, 106, .2)' : building ? 'rgba(231, 120, 111, .16)' : 'rgba(11, 20, 20, .55)';
+        ctx.fillRect(px, py, 24, 22);
+        ctx.strokeStyle = done ? '#f4c76a' : building ? '#e7786f' : 'rgba(178, 205, 196, .18)';
+        ctx.lineWidth = building ? 2 : 1;
+        ctx.strokeRect(px + .5, py + .5, 23, 21);
+        ctx.fillStyle = done ? '#f4c76a' : building ? '#ffaaa1' : '#70827d';
+        ctx.font = '900 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(mark, px + 12, py + 15);
+      });
+      ctx.fillStyle = '#ffb0a7'; ctx.font = '800 11px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`敌方 T${state.ai.tier} · ${state.ai.waveLabel}`, x, GROUND_Y - 286);
+    }
+
+    function drawCastle(x, side, hp) {
+      const isPlayer = side === 'player';
+      const main = isPlayer ? '#4d82b6' : '#a85d57';
+      const trim = isPlayer ? '#9fcdf0' : '#f0aaa0';
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 70, GROUND_Y - 6, 140, 12);
+      ctx.fillStyle = main; ctx.fillRect(x - 54, GROUND_Y - 150, 108, 150);
+      ctx.fillStyle = trim; ctx.fillRect(x - 62, GROUND_Y - 170, 24, 170); ctx.fillRect(x + 38, GROUND_Y - 170, 24, 170);
+      ctx.fillStyle = main; ctx.fillRect(x - 72, GROUND_Y - 188, 44, 18); ctx.fillRect(x + 28, GROUND_Y - 188, 44, 18);
+      ctx.fillStyle = '#0d1717'; ctx.fillRect(x - 18, GROUND_Y - 60, 36, 60);
+      ctx.fillStyle = '#e2c187'; ctx.fillRect(x - 5, GROUND_Y - 44, 10, 16);
+      ctx.fillStyle = '#13201e'; ctx.font = '700 16px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(isPlayer ? '己方城堡' : '敌方城堡', x, GROUND_Y + 26);
+      const maxHp = isPlayer ? (state.tier >= 2 ? 6500 : 5000) : (state.ai.tier >= 2 ? 6500 : 5000);
+      const ratio = Math.max(0, hp / maxHp); ctx.fillStyle = '#07100f'; ctx.fillRect(x - 82, GROUND_Y + 42, 164, 8); ctx.fillStyle = isPlayer ? '#7fb5ed' : '#e7786f'; ctx.fillRect(x - 82, GROUND_Y + 42, 164 * ratio, 8);
+      ctx.fillStyle = '#b5c8c0'; ctx.font = '600 11px Inter, sans-serif'; ctx.fillText(`${Math.max(0, Math.ceil(hp))} HP`, x, GROUND_Y + 68);
+      if (!isPlayer) drawEnemyModules(x);
+    }
+
+    function drawUnit(unit) {
+      if (!unit.alive) return;
+      const isPlayer = unit.side === 'player';
+      const color = isPlayer ? '#7fb5ed' : '#e7786f';
+      const dark = isPlayer ? '#243f5f' : '#5a2f31';
+      const metal = isPlayer ? '#d8e7f0' : '#ffd7d1';
+      const gold = '#e5bf73';
+      const facing = isPlayer ? 1 : -1;
+      ctx.save();
+      ctx.translate(unit.x, unit.y);
+      ctx.scale(facing * 1.15, 1.15);
+      ctx.fillStyle = 'rgba(4, 10, 10, .34)';
+      ctx.beginPath(); ctx.ellipse(0, 5, unit.id === 'knight' ? 25 : 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+      if (unit.selected) { ctx.strokeStyle = '#f4c76a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -12, unit.id === 'hero' ? 28 : 21, 0, Math.PI * 2); ctx.stroke(); }
+      if (unit.replaced) { ctx.fillStyle = '#f4c76a'; ctx.beginPath(); ctx.moveTo(0, -51); ctx.lineTo(4, -47); ctx.lineTo(0, -43); ctx.lineTo(-4, -47); ctx.closePath(); ctx.fill(); }
+
+      if (unit.id === 'knight') {
+        ctx.fillStyle = dark; ctx.fillRect(-25, -16, 48, 19); ctx.fillStyle = color; ctx.fillRect(-22, -23, 42, 17);
+        ctx.fillStyle = metal; ctx.fillRect(-14, -12, 12, 6); ctx.fillRect(17, -13, 9, 5);
+        ctx.fillStyle = dark; ctx.fillRect(-18, 2, 7, 12); ctx.fillRect(12, 2, 7, 12);
+        ctx.strokeStyle = gold; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(5, -26); ctx.lineTo(32, -45); ctx.stroke();
+        ctx.fillStyle = metal; ctx.beginPath(); ctx.arc(2, -34, 9, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = color; ctx.fillRect(-7, -29, 18, 20);
+      } else if (unit.id === 'hero') {
+        ctx.fillStyle = 'rgba(244, 199, 106, .16)'; ctx.beginPath(); ctx.arc(0, -20, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9c433d'; ctx.beginPath(); ctx.moveTo(-14, -12); ctx.lineTo(-28, 8); ctx.lineTo(5, 3); ctx.lineTo(14, -13); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = color; ctx.fillRect(-11, -16, 22, 24); ctx.fillStyle = metal; ctx.beginPath(); ctx.arc(0, -27, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(-9, -33); ctx.lineTo(-5, -43); ctx.lineTo(0, -35); ctx.lineTo(5, -43); ctx.lineTo(10, -33); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = metal; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(12, -14); ctx.lineTo(31, -31); ctx.stroke();
+      } else if (unit.id === 'healer') {
+        ctx.fillStyle = '#d8d6c7'; ctx.beginPath(); ctx.moveTo(-13, 3); ctx.lineTo(-9, -25); ctx.lineTo(0, -34); ctx.lineTo(10, -25); ctx.lineTo(14, 3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e7786f'; ctx.fillRect(-3, -21, 6, 22); ctx.fillRect(-10, -14, 20, 6); ctx.strokeStyle = '#f3e6ad'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(16, -31); ctx.lineTo(16, 7); ctx.stroke();
+        ctx.fillStyle = '#f4c76a'; ctx.beginPath(); ctx.arc(16, -34, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (unit.id === 'mage') {
+        ctx.fillStyle = '#286f68'; ctx.beginPath(); ctx.moveTo(-15, 3); ctx.lineTo(-10, -27); ctx.lineTo(0, -39); ctx.lineTo(11, -27); ctx.lineTo(15, 3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#a8f0df'; ctx.beginPath(); ctx.arc(0, -31, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#63d5c2'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, -29); ctx.lineTo(20, 4); ctx.stroke();
+        ctx.fillStyle = '#f4c76a'; ctx.beginPath(); ctx.arc(14, -33, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (unit.id === 'assassin') {
+        ctx.fillStyle = '#241a1d'; ctx.fillRect(-10, -27, 20, 30); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, -34, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ef7d6d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, -20); ctx.lineTo(29, -40); ctx.moveTo(-8, -20); ctx.lineTo(-27, -38); ctx.stroke();
+      } else if (unit.id === 'ninja') {
+        ctx.fillStyle = '#30294d'; ctx.fillRect(-10, -27, 20, 30); ctx.fillStyle = '#ad9ee8'; ctx.beginPath(); ctx.arc(0, -35, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#10121a'; ctx.fillRect(-9, -38, 18, 6); ctx.strokeStyle = '#cfd5e8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, -19); ctx.lineTo(30, -28); ctx.stroke();
+      } else if (unit.id === 'eliteInfantry') {
+        ctx.fillStyle = color; ctx.fillRect(-12, -26, 24, 30); ctx.fillStyle = metal; ctx.beginPath(); ctx.arc(0, -35, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = dark; ctx.fillRect(-26, -25, 14, 24); ctx.strokeStyle = metal; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(10, -21); ctx.lineTo(31, -43); ctx.stroke();
+        ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(-6, -44); ctx.lineTo(0, -53); ctx.lineTo(6, -44); ctx.closePath(); ctx.fill();
+      } else if (unit.id === 'eliteGunner') {
+        ctx.fillStyle = color; ctx.fillRect(-10, -25, 20, 28); ctx.fillStyle = metal; ctx.beginPath(); ctx.arc(0, -34, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = gold; ctx.fillRect(-8, -44, 16, 4); ctx.strokeStyle = '#d8c39a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, -19); ctx.lineTo(38, -29); ctx.stroke(); ctx.fillStyle = dark; ctx.fillRect(-13, 1, 26, 7);
+      } else if (unit.id === 'gunner') {
+        ctx.fillStyle = color; ctx.fillRect(-9, -23, 18, 27); ctx.fillStyle = metal; ctx.beginPath(); ctx.arc(0, -31, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = dark; ctx.fillRect(-10, -40, 20, 5); ctx.strokeStyle = '#e8d5a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(7, -17); ctx.lineTo(35, -27); ctx.stroke(); ctx.fillStyle = dark; ctx.fillRect(-12, 2, 24, 7);
+      } else {
+        ctx.fillStyle = color; ctx.fillRect(-9, -23, 18, 27); ctx.fillStyle = metal; ctx.beginPath(); ctx.arc(0, -31, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = dark; ctx.fillRect(-10, -40, 20, 5); ctx.fillStyle = metal; ctx.fillRect(-24, -19, 12, 19); ctx.strokeStyle = gold; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(10, -17); ctx.lineTo(29, -35); ctx.stroke();
+      }
+      ctx.fillStyle = '#07100f'; ctx.fillRect(-22, -52, 44, 5); ctx.fillStyle = unit.hp / unit.maxHp > .5 ? '#7ad8b4' : '#e7786f'; ctx.fillRect(-22, -52, 44 * Math.max(0, unit.hp / unit.maxHp), 5);
+      if (unit.selected || unit.hp < unit.maxHp) { ctx.fillStyle = '#dbe8e2'; ctx.font = '700 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${Math.ceil(unit.hp)}`, 0, -58); }
+      if (unit.mode === 'retreat' || unit.mode === 'stop') { ctx.fillStyle = unit.mode === 'retreat' ? '#f4c76a' : '#c3d2cc'; ctx.font = '900 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(unit.mode === 'retreat' ? '撤' : '停', 0, -68); }
+      ctx.restore();
+      if (unit.id === 'hero') { ctx.strokeStyle = 'rgba(244,199,106,.2)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(unit.x, unit.y - 16, 68, 0, Math.PI * 2); ctx.stroke(); }
+    }
+
+    function draw() {
+      drawBackground();
+      drawCastle(PLAYER_GATE, 'player', state.castleHp);
+      drawCastle(ENEMY_GATE, 'enemy', state.enemyCastleHp);
+      if (state.buildings.has('turret')) { ctx.fillStyle = '#d98b4d'; ctx.fillRect(PLAYER_GATE - 18, GROUND_Y - 225, 36, 40); ctx.fillStyle = '#f4c76a'; ctx.fillRect(PLAYER_GATE - 7, GROUND_Y - 246, 14, 24); }
+      if (state.buildings.has('grandTurret')) { ctx.fillStyle = '#5b6670'; ctx.fillRect(PLAYER_GATE + 22, GROUND_Y - 250, 50, 65); ctx.fillStyle = '#d9b765'; ctx.fillRect(PLAYER_GATE + 35, GROUND_Y - 270, 24, 30); }
+      state.units.sort((a, b) => a.y - b.y).forEach(drawUnit);
+      state.projectiles.forEach(p => { ctx.strokeStyle = p.heal ? '#63d5c2' : p.missed ? '#a9b6b0' : p.enemy ? '#ff9d8f' : '#9cd2ff'; ctx.lineWidth = p.heavy ? 4 : 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.tx, p.ty); ctx.stroke(); });
+      ctx.fillStyle = '#8da19b'; ctx.font = '600 11px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('己方城门', PLAYER_GATE - 40, GROUND_Y + 95); ctx.textAlign = 'right'; ctx.fillText('敌方城门', ENEMY_GATE + 40, GROUND_Y + 95);
+    }
+
+    function renderLog() {
+      const logEl = document.getElementById('eventLog');
+      logEl.innerHTML = state.logs.length ? state.logs.map(item => `<div class="log-line">${item}</div>`).join('') : '<div class="empty">战况会显示在这里</div>';
+    }
+
+    function buildButton(id) {
+      const b = BUILDINGS[id];
+      const complete = state.buildings.has(id);
+      const pending = hasQueuedBuilding(id);
+      const locked = state.tier < b.tier || !b.req.every(req => state.buildings.has(req));
+      const button = document.createElement('button');
+      button.className = 'build-btn'; button.dataset.build = id; button.disabled = complete || pending || locked || state.gold < b.cost;
+      const status = complete ? '已完成' : pending ? '建造中' : locked ? '未解锁' : '可建造';
+      button.innerHTML = `<div class="btn-title"><span>${b.icon} ${b.name}</span><span class="status-chip ${locked ? 'locked' : pending ? 'pending' : ''}">${status}</span></div><div class="btn-meta">${b.desc}</div><div class="btn-cost">${b.cost} 金币 · ${b.time}s</div>`;
+      return button;
+    }
+
+    function unitButton(id) {
+      const u = UNITS[id];
+      const ui = UNIT_UI[id];
+      const can = canQueueUnit(id);
+      const button = document.createElement('button'); button.className = 'unit-btn'; button.dataset.unit = id; button.disabled = !can;
+      const queueName = UNIT_SOURCE_TO_QUEUE[u.source]; const queued = state.production[queueName];
+      const status = queued && queued.id === id ? '生产中' : can ? '可生产' : (u.source === 'castle' ? '人口/金币不足' : '建筑未完成');
+      const preview = applyTech(id, { id, side: 'player', attack: u.attack > 0 ? u.attack + state.forge.attack : 0, armor: u.armor, block: u.block, pierce: u.pierce || 0 });
+      const previewHp = u.hp + state.forge.hp + (state.techs.has('vitalityEngineering') ? 35 : 0);
+      button.className = `unit-btn ${id}`;
+      button.innerHTML = `<div class="btn-title"><span style="display:flex;align-items:center;gap:7px"><span class="unit-badge ${id}">${ui.mark}</span><span>${u.name}</span></span><span class="status-chip ${status === '生产中' ? 'pending' : status !== '可生产' ? 'locked' : ''}">${status}</span></div><div class="unit-role">${ui.role}</div><div class="btn-meta">${ui.detail}</div><div class="unit-stats"><span>生命 <b>${previewHp}</b></span><span>攻击 <b>${preview.attack}</b></span><span>护甲 <b>${preview.armor}</b></span><span>射程 <b>${u.range}</b></span></div><div class="btn-cost">${u.cost} 金币 · ${u.time}s · ${u.pop} 人口</div>`;
+      return button;
+    }
+
+    function techButton(id) {
+      const t = TECHS[id]; const available = canResearch(id); const done = state.techs.has(id); const buildingReady = state.buildings.has(t.building);
+      const button = document.createElement('button'); button.className = 'tech-btn'; button.dataset.tech = id; button.disabled = !available;
+      const status = done ? '已完成' : state.research?.id === id ? '研究中' : !buildingReady ? '建筑未完成' : state.research ? '研究队列占用' : '可研究';
+      button.innerHTML = `<div class="btn-title"><span>${t.name}</span><span class="status-chip ${done || status === '研究中' ? '' : status !== '可研究' ? 'locked' : 'pending'}">${status}</span></div><div class="btn-meta">${t.desc}</div><div class="btn-cost">${t.cost} 金币 · ${t.time}s</div>`;
+      return button;
+    }
+
+    function renderProgress() {
+      const buildEl = document.getElementById('buildProgress');
+      const rows = state.buildSlots.filter(Boolean).map(item => { const name = item.kind === 'tier' ? '升级 T2 城堡' : item.kind === 'tier3' ? '升级 T3 王城' : BUILDINGS[item.id].name; const pct = Math.max(0, Math.min(100, (1 - item.remaining / item.total) * 100)); return `<div class="progress-row"><div class="progress-label">${name}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-time">${Math.ceil(item.remaining)}s</div></div>`; });
+      buildEl.innerHTML = rows.length ? rows.join('') : '<div class="empty">暂无建造任务</div>';
+      const prodEl = document.getElementById('unitProgress');
+      const prodRows = Object.values(state.production).filter(Boolean).map(item => { const pct = Math.max(0, Math.min(100, (1 - item.remaining / item.total) * 100)); return `<div class="progress-row"><div class="progress-label">${UNITS[item.id].name}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-time">${Math.ceil(item.remaining)}s</div></div>`; });
+      prodEl.innerHTML = prodRows.length ? prodRows.join('') : '<div class="empty">暂无生产任务</div>';
+    }
+
+    function renderUI() {
+      document.getElementById('goldValue').textContent = money(state.gold);
+      document.getElementById('incomeValue').textContent = `+${state.income.toFixed(0)} / 秒`;
+      document.getElementById('popValue').textContent = `${state.usedPop} / ${state.cap}`;
+      document.getElementById('castleValue').textContent = `T${state.tier}`;
+      document.getElementById('castleHpValue').textContent = `${Math.max(0, Math.ceil(state.castleHp))} HP`;
+      document.getElementById('timeValue').textContent = formatTime(state.time);
+      document.getElementById('battleState').textContent = state.gameOver ? '结束' : state.units.some(u => u.alive && u.side === 'player') ? '交战中' : '待命';
+      const selected = state.units.find(u => u.selected && u.side === 'player' && u.alive);
+      const commandLabels = { advance: '全军进攻', stop: '全军停止', retreat: '全军撤退' };
+      document.getElementById('canvasStatus').textContent = commandLabels[state.armyCommand] || '全军停止';
+      const pauseRemaining = state.ai.pauseUntil === null ? 0 : Math.max(0, Math.ceil(state.ai.pauseUntil - state.ai.scriptTime));
+      const enemyStatus = state.ai.waveStatus === '停滞' && pauseRemaining ? `停滞 ${pauseRemaining}s` : state.ai.waveStatus;
+      document.getElementById('enemyStatus').textContent = `敌方第 ${state.ai.waveNumber} 波 · ${enemyStatus}`;
+      document.getElementById('canvasGrowth').textContent = `敌方锻体 +${state.ai.forge.attack} 攻 / +${state.ai.forge.hp} 血 · 科技 ${state.ai.techs.size}/5`;
+      document.getElementById('waveSummary').innerHTML = `波次 <strong>${state.ai.waveNumber}</strong>`;
+      document.getElementById('pauseSummary').innerHTML = `节奏 <strong>${enemyStatus}</strong>`;
+      document.getElementById('enemyGrowthSummary').innerHTML = `敌方成长 <strong>+${state.ai.forge.attack} / +${state.ai.forge.hp}</strong>`;
+      document.getElementById('enemyTechSummary').innerHTML = `敌方科技 <strong>${state.ai.techs.size}/5</strong>`;
+      document.getElementById('tierChip').textContent = state.tier === 1 ? 'T1 村落' : state.tier === 2 ? 'T2 城堡' : 'T3 王城';
+      const tierBtn = document.getElementById('tierBtn');
+      if (state.tier === 1) {
+        tierBtn.innerHTML = '<div class="btn-title"><span>升级 T2 城堡</span><span class="status-chip pending">450 金</span></div><div class="btn-meta">完成后解锁军械营、马厩、银行、道场、训练营和高级铁匠铺。</div>';
+        tierBtn.disabled = state.tierUpgradeQueued || state.gold < 450 || state.buildSlots.every(Boolean);
+      } else if (state.tier === 2) {
+        tierBtn.innerHTML = '<div class="btn-title"><span>升级 T3 王城</span><span class="status-chip pending">700 金</span></div><div class="btn-meta">人口上限 +5，英雄数量限制解除。</div>';
+        tierBtn.disabled = state.tierUpgradeQueued || state.gold < 700 || state.buildSlots.every(Boolean);
+      } else {
+        tierBtn.innerHTML = '<div class="btn-title"><span>T3 王城已完成</span><span class="status-chip">已完成</span></div><div class="btn-meta">英雄可以重复生产，人口上限已提升。</div>';
+        tierBtn.disabled = true;
+      }
+      ['attackBtn', 'stopBtn', 'retreatBtn'].forEach(id => document.getElementById(id).classList.toggle('active', (id === 'attackBtn' && state.armyCommand === 'advance') || (id === 'stopBtn' && state.armyCommand === 'stop') || (id === 'retreatBtn' && state.armyCommand === 'retreat')));
+      document.getElementById('t1Buildings').replaceChildren(...Object.keys(BUILDINGS).filter(id => BUILDINGS[id].tier === 1).map(buildButton));
+      document.getElementById('t2Buildings').replaceChildren(...Object.keys(BUILDINGS).filter(id => BUILDINGS[id].tier === 2).map(buildButton));
+      document.getElementById('t3Buildings').replaceChildren(...Object.keys(BUILDINGS).filter(id => BUILDINGS[id].tier === 3).map(buildButton));
+      document.getElementById('unitList').replaceChildren(...Object.keys(UNITS).map(unitButton));
+      document.getElementById('techList').replaceChildren(...Object.keys(TECHS).map(techButton));
+      const forgeReady = allPlayerBuildingsComplete();
+      const forgeBtn = document.getElementById('forgeBtn');
+      forgeBtn.disabled = !forgeReady || state.gold < 500;
+      const forgeBuildings = Object.entries(BUILDINGS).filter(([, building]) => building.tier <= 2).map(([id]) => id);
+      const forgeBuildingCount = forgeBuildings.filter(id => state.buildings.has(id)).length;
+      document.getElementById('forgeHint').textContent = forgeReady ? `已锻体 ${state.forge.count} 次 · 未来攻击单位攻击 +${state.forge.attack}。` : `完成全部 T1/T2 建筑后解锁。当前 ${forgeBuildingCount}/${forgeBuildings.length}。`;
+      renderProgress();
+      document.getElementById('selectionNote').textContent = selected ? `${UNITS[selected.id].name} · ${Math.ceil(selected.hp)}/${selected.maxHp} HP · 全军指令：${commandLabels[state.armyCommand]}` : `全军指令：${commandLabels[state.armyCommand]}。点击单位仅查看血量，指令会对全部己方单位生效。`;
+    }
+
+    function resetGame() { window.location.reload(); }
+
+    function setActivePanel(panelName) {
+      document.querySelectorAll('[data-panel-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.panelTab === panelName));
+      document.querySelectorAll('[data-panel-section]').forEach(section => {
+        const active = section.dataset.panelSection === panelName;
+        section.classList.toggle('active', active);
+        section.style.display = active ? 'block' : 'none';
+      });
+    }
+
+    canvas.addEventListener('click', event => {
+      const rect = canvas.getBoundingClientRect(); const scaleX = W / rect.width; const scaleY = H / rect.height; const x = (event.clientX - rect.left) * scaleX; const y = (event.clientY - rect.top) * scaleY;
+      const hit = state.units.find(u => u.alive && u.side === 'player' && Math.abs(u.x - x) < 22 && Math.abs(u.y - y) < 34);
+      setSelected(hit || null);
+    });
+    document.addEventListener('click', event => {
+      const target = event.target.closest('button'); if (!target) return;
+      if (target.dataset.panelTab) {
+        setActivePanel(target.dataset.panelTab);
+        return;
+      }
+      if (target.dataset.build) startBuild(target.dataset.build);
+      if (target.dataset.unit) queueUnit(target.dataset.unit);
+      if (target.dataset.tech) researchTech(target.dataset.tech);
+      if (target.id === 'tierBtn') {
+        if (state.tier === 1) startTier2();
+        else if (state.tier === 2) startTier3();
+      }
+      if (target.id === 'forgeBtn') forgePlayer();
+      if (target.id === 'attackBtn') command('advance');
+      if (target.id === 'stopBtn') command('stop');
+      if (target.id === 'retreatBtn') command('retreat');
+      if (target.id === 'restartBtn') resetGame();
+      renderUI();
+    });
+    document.addEventListener('keydown', event => { if (event.key.toLowerCase() === 'a') command('advance'); if (event.key.toLowerCase() === 's') command('stop'); if (event.key.toLowerCase() === 'r') command('retreat'); });
+
+    function loop(now) {
+      const dt = Math.min(.05, (now - state.lastFrame) / 1000); state.lastFrame = now;
+      if (state.running) {
+        state.time += dt;
+        progressSide(state, dt, false);
+        updateAI(dt);
+        updateTurret(dt);
+        updateEnemyTurret(dt);
+        updateGrandTurret(state, 'player', dt);
+        updateGrandTurret(state.ai, 'enemy', dt);
+        state.units.forEach(unit => updateUnit(unit, dt));
+        state.projectiles.forEach(p => p.ttl -= dt);
+        cleanup();
+        checkGameOver();
+      }
+      state.uiTimer += dt;
+      if (state.uiTimer >= .25) { state.uiTimer = 0; renderUI(); }
+      draw(); requestAnimationFrame(loop);
+    }
+
+    log('战场已准备。你可以先建造风车、兵营或铁匠铺。');
+    createEnemyScript();
+    setActivePanel('base');
+    renderUI();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
